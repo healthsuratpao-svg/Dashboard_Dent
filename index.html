@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard งานทันตสาธารณสุข</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --primary: #1a6eb5;
+    --primary-light: #e8f2fc;
+    --primary-mid: #4a94d4;
+    --accent: #f0a500;
+    --accent2: #2ecc8a;
+    --accent3: #e05a7a;
+    --accent4: #9b59b6;
+    --bg: #f0f5fb;
+    --card: #ffffff;
+    --text: #1a2b42;
+    --text2: #546880;
+    --border: #d6e4f5;
+    --sidebar-w: 220px;
+    --header-h: 64px;
+    --shadow: 0 2px 12px rgba(26,110,181,0.10);
+    --shadow-lg: 0 6px 32px rgba(26,110,181,0.14);
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Sarabun', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  
+  /* HEADER */
+  .header {
+    position: fixed; top: 0; left: 0; right: 0; height: var(--header-h);
+    background: linear-gradient(135deg, #1a6eb5 0%, #155fa0 100%);
+    display: flex; align-items: center; padding: 0 24px;
+    z-index: 100; box-shadow: 0 2px 16px rgba(26,110,181,0.22);
+    justify-content: space-between;
+  }
+  .header-left { display: flex; align-items: center; gap: 14px; }
+  .header-logo {
+    width: 38px; height: 38px; background: rgba(255,255,255,0.2); 
+    border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    font-size: 20px; color: #fff;
+  }
+  .header-title { color: #fff; font-weight: 700; font-size: 17px; line-height: 1.2; }
+  .header-sub { color: rgba(255,255,255,0.75); font-size: 12px; font-weight: 400; }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .fiscal-badge {
+    background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 20px; padding: 5px 14px; color: #fff; font-size: 13px; font-weight: 600;
+  }
+  .upload-btn {
+    background: var(--accent); color: #fff; border: none; border-radius: 8px;
+    padding: 8px 16px; font-family: 'Sarabun', sans-serif; font-size: 13px;
+    font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px;
+    transition: background 0.2s, transform 0.1s;
+  }
+  .upload-btn:hover { background: #d99200; transform: translateY(-1px); }
+  
+  /* SIDEBAR */
+  .sidebar {
+    position: fixed; left: 0; top: var(--header-h); bottom: 0; width: var(--sidebar-w);
+    background: var(--card); border-right: 1px solid var(--border);
+    overflow-y: auto; z-index: 90; padding: 16px 0;
+    box-shadow: 2px 0 12px rgba(26,110,181,0.07);
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 11px 20px;
+    cursor: pointer; font-size: 14px; font-weight: 500; color: var(--text2);
+    border-left: 3px solid transparent; transition: all 0.2s; margin: 2px 8px;
+    border-radius: 0 8px 8px 0;
+  }
+  .nav-item:hover { background: var(--primary-light); color: var(--primary); }
+  .nav-item.active { background: var(--primary-light); color: var(--primary); border-left-color: var(--primary); font-weight: 600; }
+  .nav-icon { font-size: 17px; min-width: 22px; text-align: center; }
+  
+  /* MAIN CONTENT */
+  .main { margin-left: var(--sidebar-w); margin-top: var(--header-h); padding: 24px; min-height: calc(100vh - var(--header-h)); }
+  
+  /* TABS */
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  
+  /* CARDS */
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 14px; margin-bottom: 22px; }
+  .stat-card {
+    background: var(--card); border-radius: var(--radius); padding: 16px 18px;
+    box-shadow: var(--shadow); border: 1px solid var(--border); position: relative; overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+  .stat-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+    background: var(--accent-color, var(--primary));
+  }
+  .stat-card .icon { font-size: 26px; margin-bottom: 8px; }
+  .stat-card .label { font-size: 12px; color: var(--text2); font-weight: 500; line-height: 1.4; }
+  .stat-card .value { font-size: 26px; font-weight: 800; color: var(--text); margin-top: 4px; line-height: 1; }
+  .stat-card .sub { font-size: 11px; color: var(--text2); margin-top: 4px; }
+  
+  /* CHART CONTAINERS */
+  .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 22px; }
+  .chart-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; margin-bottom: 22px; }
+  .chart-card {
+    background: var(--card); border-radius: var(--radius); padding: 20px;
+    box-shadow: var(--shadow); border: 1px solid var(--border);
+  }
+  .chart-card.full { grid-column: 1 / -1; }
+  .chart-title { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .chart-title .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--primary); }
+  .chart-wrap { position: relative; height: 240px; }
+  .chart-wrap.tall { height: 320px; }
+  .chart-wrap.short { height: 180px; }
+  
+  /* TABLES */
+  .table-card {
+    background: var(--card); border-radius: var(--radius); padding: 20px;
+    box-shadow: var(--shadow); border: 1px solid var(--border); margin-bottom: 22px;
+  }
+  .table-controls { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .search-box {
+    flex: 1; min-width: 200px; padding: 8px 14px; border: 1px solid var(--border);
+    border-radius: 8px; font-family: 'Sarabun', sans-serif; font-size: 13px;
+    background: var(--bg); color: var(--text); outline: none; transition: border 0.2s;
+  }
+  .search-box:focus { border-color: var(--primary); }
+  .select-ctrl {
+    padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px;
+    font-family: 'Sarabun', sans-serif; font-size: 13px; background: var(--bg);
+    color: var(--text); cursor: pointer; outline: none;
+  }
+  .select-ctrl:focus { border-color: var(--primary); }
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .data-table th {
+    background: var(--primary-light); color: var(--primary); font-weight: 700;
+    padding: 10px 12px; text-align: left; border-bottom: 2px solid var(--border);
+    cursor: pointer; user-select: none; white-space: nowrap;
+  }
+  .data-table th:hover { background: #d0e5f7; }
+  .data-table th .sort-icon { opacity: 0.5; font-size: 10px; margin-left: 4px; }
+  .data-table th.sorted .sort-icon { opacity: 1; }
+  .data-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); color: var(--text); }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--bg); }
+  .data-table tr:nth-child(even) td { background: rgba(240,245,251,0.5); }
+  .data-table tr:nth-child(even):hover td { background: var(--bg); }
+  .table-scroll { overflow-x: auto; }
+  .badge {
+    display: inline-block; padding: 2px 9px; border-radius: 12px;
+    font-size: 11px; font-weight: 600;
+  }
+  .badge-yes { background: #d4f5e9; color: #1a8a5a; }
+  .badge-no { background: #fde8ec; color: #c03050; }
+  
+  /* PAGINATION */
+  .pagination { display: flex; align-items: center; gap: 8px; margin-top: 14px; justify-content: flex-end; }
+  .page-btn {
+    padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px;
+    cursor: pointer; font-size: 13px; background: var(--card); color: var(--text);
+    font-family: 'Sarabun', sans-serif; transition: all 0.15s;
+  }
+  .page-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .page-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .page-info { font-size: 12px; color: var(--text2); }
+  
+  /* SECTION TITLE */
+  .section-title { font-size: 18px; font-weight: 800; color: var(--text); margin-bottom: 18px; display: flex; align-items: center; gap: 10px; }
+  .section-title .line { width: 4px; height: 22px; background: var(--primary); border-radius: 2px; }
+  
+  /* UPLOAD MODAL */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(10,20,40,0.45);
+    z-index: 200; align-items: center; justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--card); border-radius: 20px; padding: 32px;
+    max-width: 560px; width: 90%; box-shadow: var(--shadow-lg);
+  }
+  .modal-title { font-size: 18px; font-weight: 800; margin-bottom: 6px; color: var(--text); }
+  .modal-sub { font-size: 13px; color: var(--text2); margin-bottom: 24px; }
+  .drop-zone {
+    border: 2px dashed var(--border); border-radius: 14px; padding: 40px 20px;
+    text-align: center; cursor: pointer; transition: all 0.2s; background: var(--bg);
+    margin-bottom: 20px;
+  }
+  .drop-zone:hover, .drop-zone.dragover { border-color: var(--primary); background: var(--primary-light); }
+  .drop-zone .dz-icon { font-size: 40px; margin-bottom: 10px; }
+  .drop-zone .dz-text { font-size: 14px; font-weight: 600; color: var(--text2); }
+  .drop-zone .dz-sub { font-size: 12px; color: var(--text2); margin-top: 6px; }
+  .file-type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 20px; }
+  .file-type-item {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    border: 1px solid var(--border); border-radius: 8px; font-size: 12px; color: var(--text2);
+  }
+  .file-type-item .ficon { font-size: 16px; }
+  .file-type-item.loaded { border-color: var(--accent2); background: #d4f5e9; color: #1a8a5a; font-weight: 600; }
+  .modal-btns { display: flex; gap: 10px; justify-content: flex-end; }
+  .btn { padding: 10px 22px; border-radius: 8px; border: none; cursor: pointer; font-family: 'Sarabun', sans-serif; font-size: 14px; font-weight: 600; transition: all 0.15s; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: #155fa0; }
+  .btn-secondary { background: var(--bg); color: var(--text2); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--primary); color: var(--primary); }
+  
+  /* PROGRESS BAR */
+  .progress-bar { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; margin-top: 6px; }
+  .progress-fill { height: 100%; border-radius: 4px; transition: width 0.5s; }
+  
+  /* RIGHTS SUMMARY */
+  .rights-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin-bottom: 22px; }
+  .rights-card {
+    background: var(--card); border-radius: var(--radius); padding: 18px;
+    box-shadow: var(--shadow); border: 1px solid var(--border);
+  }
+  .rights-card .r-label { font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 6px; }
+  .rights-card .r-people { font-size: 22px; font-weight: 800; color: var(--text); }
+  .rights-card .r-visits { font-size: 13px; color: var(--text2); margin-top: 2px; }
+  .rights-card .r-pct { font-size: 12px; color: var(--primary); font-weight: 600; margin-top: 6px; }
+  
+  /* MONTH PILLS */
+  .month-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+  .month-pill {
+    padding: 5px 12px; border-radius: 16px; font-size: 12px; font-weight: 600;
+    cursor: pointer; border: 1px solid var(--border); background: var(--card); color: var(--text2);
+    transition: all 0.15s;
+  }
+  .month-pill:hover { border-color: var(--primary); color: var(--primary); }
+  .month-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .month-pill.all { background: var(--primary-light); color: var(--primary); border-color: var(--primary); }
+  .month-pill.all.active { background: var(--primary); color: #fff; }
+  
+  /* LOADING */
+  .loading { text-align: center; padding: 60px; color: var(--text2); font-size: 15px; }
+  .loading .spin { font-size: 32px; animation: spin 1s linear infinite; display: block; margin-bottom: 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  
+  /* EMPTY STATE */
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--text2); }
+  .empty-state .es-icon { font-size: 52px; margin-bottom: 14px; opacity: 0.5; }
+  .empty-state .es-title { font-size: 16px; font-weight: 700; margin-bottom: 8px; color: var(--text); }
+  .empty-state .es-sub { font-size: 13px; line-height: 1.6; }
+  
+  /* SERVICE TYPE TABS */
+  .svc-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .svc-tab {
+    padding: 7px 16px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    cursor: pointer; border: 1px solid var(--border); background: var(--card);
+    color: var(--text2); transition: all 0.15s;
+  }
+  .svc-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .svc-tab:hover:not(.active) { border-color: var(--primary); color: var(--primary); }
+  
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    :root { --sidebar-w: 0px; }
+    .sidebar { transform: translateX(-100%); width: 220px; }
+    .chart-grid { grid-template-columns: 1fr; }
+    .chart-grid-3 { grid-template-columns: 1fr; }
+  }
+  
+  .no-data-row { text-align: center; color: var(--text2); font-style: italic; padding: 20px; }
+  
+  /* RANK BADGES */
+  .rank-1 { background: #fff3d0; color: #b8860b; }
+  .rank-2 { background: #e8e8e8; color: #666; }
+  .rank-3 { background: #ffe0d0; color: #c06020; }
+  
+  .summary-row { background: var(--primary-light) !important; font-weight: 700; }
+  .summary-row td { color: var(--primary) !important; border-top: 2px solid var(--border) !important; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <div class="header-logo">🦷</div>
+    <div>
+      <div class="header-title">Dashboard งานทันตสาธารณสุข โรงพยาบาลสงเสริมสุขภาพตำบลในสังกัดองค์การบริหารส่วนจังหวัดสุราษฎร์ธานี</div>
+      <div class="header-sub">ระบบวิเคราะห์ข้อมูลการให้บริการทันตกรรม</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="fiscal-badge" id="fiscalBadge">ปีงบประมาณ: -</div>
+    <button class="upload-btn" onclick="showUploadModal()">📂 อัปโหลดไฟล์ Excel</button>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="nav-item active" onclick="switchTab('overview')"><span class="nav-icon">📊</span> ภาพรวม</div>
+  <div class="nav-item" onclick="switchTab('monthly')"><span class="nav-icon">📅</span> รายเดือน</div>
+  <div class="nav-item" onclick="switchTab('services')"><span class="nav-icon">🦷</span> ประเภทบริการ</div>
+  <div class="nav-item" onclick="switchTab('rights')"><span class="nav-icon">🪪</span> แยกตามสิทธิ</div>
+  <div class="nav-item" onclick="switchTab('units')"><span class="nav-icon">🏥</span> หน่วยบริการ</div>
+  <div class="nav-item" onclick="switchTab('dental-unit')"><span class="nav-icon">⚙️</span> ยูนิตทำฟัน</div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- TAB: OVERVIEW -->
+  <div class="tab-content active" id="tab-overview">
+    <div class="section-title"><div class="line"></div> ภาพรวมสถิติทันตสาธารณสุข</div>
+    <div class="stat-grid" id="overviewStats"></div>
+    <div class="chart-grid">
+      <div class="chart-card full">
+        <div class="chart-title"><div class="dot"></div> แนวโน้มผู้รับบริการรายเดือน (เทียบ คน : ครั้ง)</div>
+        <div class="chart-wrap tall"><canvas id="lineChart"></canvas></div>
+      </div>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-title"><div class="dot" style="background:var(--accent)"></div> สัดส่วนประเภทบริการทันตกรรม</div>
+        <div class="chart-wrap"><canvas id="pieServices"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title"><div class="dot" style="background:var(--accent2)"></div> สัดส่วนประเภทสิทธิผู้รับบริการ</div>
+        <div class="chart-wrap"><canvas id="pieRights"></canvas></div>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title"><div class="dot" style="background:var(--accent3)"></div> Top 10 หน่วยบริการที่ให้บริการสูงสุด</div>
+      <div class="chart-wrap tall"><canvas id="barTop10"></canvas></div>
+    </div>
+  </div>
+
+  <!-- TAB: MONTHLY -->
+  <div class="tab-content" id="tab-monthly">
+    <div class="section-title"><div class="line"></div> ข้อมูลรายเดือน</div>
+    <div class="table-card">
+      <div class="table-controls">
+        <input class="search-box" id="monthlySearch" placeholder="🔍 ค้นหาหน่วยบริการ..." oninput="renderMonthlyTable()">
+        <select class="select-ctrl" id="monthlyServiceType" onchange="renderMonthlyTable()">
+          <option value="people">จำนวนผู้รับบริการ (คน)</option>
+          <option value="visits">จำนวนครั้งให้บริการ (ครั้ง)</option>
+          <option value="extract">ถอนฟัน</option>
+          <option value="fill">อุดฟัน</option>
+          <option value="scale">ขูดหินปูน</option>
+          <option value="consult">ให้คำปรึกษา</option>
+          <option value="fluoride">ให้ฟลูออไรด์</option>
+        </select>
+        <select class="select-ctrl" id="monthlySort" onchange="renderMonthlyTable()">
+          <option value="">เรียงตามหน่วยบริการ</option>
+          <option value="total-desc">เรียงตามรวม (มาก→น้อย)</option>
+          <option value="total-asc">เรียงตามรวม (น้อย→มาก)</option>
+        </select>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table" id="monthlyTable">
+          <thead>
+            <tr>
+              <th>ลำดับ</th>
+              <th>หน่วยบริการ</th>
+              <th>รวม</th>
+              <th>ต.ค.</th><th>พ.ย.</th><th>ธ.ค.</th><th>ม.ค.</th>
+              <th>ก.พ.</th><th>มี.ค.</th><th>เม.ย.</th><th>พ.ค.</th>
+              <th>มิ.ย.</th><th>ก.ค.</th><th>ส.ค.</th><th>ก.ย.</th>
+            </tr>
+          </thead>
+          <tbody id="monthlyTbody"></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="monthlyPagination"></div>
+    </div>
+  </div>
+
+  <!-- TAB: SERVICES -->
+  <div class="tab-content" id="tab-services">
+    <div class="section-title"><div class="line"></div> วิเคราะห์ประเภทบริการทันตกรรม</div>
+    <div class="month-pills" id="svcMonthPills"></div>
+    <div class="stat-grid" id="svcSummary"></div>
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-title"><div class="dot" style="background:var(--accent)"></div> สัดส่วนประเภทบริการ</div>
+        <div class="chart-wrap"><canvas id="svcPie"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title"><div class="dot" style="background:var(--primary)"></div> เปรียบเทียบบริการแต่ละประเภทรายเดือน</div>
+        <div class="chart-wrap"><canvas id="svcLine"></canvas></div>
+      </div>
+    </div>
+    <div class="table-card">
+      <div class="table-controls">
+        <div class="svc-tabs" id="svcTypeTabs"></div>
+        <input class="search-box" id="svcSearch" placeholder="🔍 ค้นหาหน่วยบริการ..." oninput="renderSvcTop10Table()">
+      </div>
+      <div class="chart-title" style="margin-bottom:12px"><div class="dot" style="background:var(--accent3)"></div> Top 10 หน่วยบริการแต่ละประเภท</div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th>อันดับ</th><th>หน่วยบริการ</th><th>จำนวน</th></tr></thead>
+          <tbody id="svcTop10Tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: RIGHTS -->
+  <div class="tab-content" id="tab-rights">
+    <div class="section-title"><div class="line"></div> แยกตามสิทธิการรับบริการ</div>
+    <div class="rights-grid" id="rightsSummary"></div>
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-title"><div class="dot" style="background:var(--accent)"></div> สัดส่วนจำนวนคน แยกตามสิทธิ</div>
+        <div class="chart-wrap"><canvas id="rightsPiePeople"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title"><div class="dot" style="background:var(--accent2)"></div> สัดส่วนจำนวนครั้ง แยกตามสิทธิ</div>
+        <div class="chart-wrap"><canvas id="rightsPieVisits"></canvas></div>
+      </div>
+    </div>
+    <div class="table-card">
+      <div class="table-controls">
+        <input class="search-box" id="rightsSearch" placeholder="🔍 ค้นหาหน่วยบริการ..." oninput="renderRightsTable()">
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>หน่วยบริการ</th>
+              <th>รวม (คน)</th><th>รวม (ครั้ง)</th>
+              <th>ข้าราชการ (คน)</th><th>ข้าราชการ (ครั้ง)</th>
+              <th>ประกันสังคม (คน)</th><th>ประกันสังคม (ครั้ง)</th>
+              <th>UC (คน)</th><th>UC (ครั้ง)</th>
+              <th>ต่างด้าว (คน)</th><th>ต่างด้าว (ครั้ง)</th>
+            </tr>
+          </thead>
+          <tbody id="rightsTbody"></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="rightsPagination"></div>
+    </div>
+  </div>
+
+  <!-- TAB: UNITS -->
+  <div class="tab-content" id="tab-units">
+    <div class="section-title"><div class="line"></div> ข้อมูลหน่วยบริการทั้งหมด</div>
+    <div class="table-card">
+      <div class="table-controls">
+        <input class="search-box" id="unitsSearch" placeholder="🔍 ค้นหาหน่วยบริการ..." oninput="renderUnitsTable()">
+        <select class="select-ctrl" id="unitsFilter" onchange="renderUnitsTable()">
+          <option value="">ทั้งหมด</option>
+          <option value="all-services">มีบริการครบทุกประเภท</option>
+        </select>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ลำดับ</th>
+              <th>หน่วยบริการ</th>
+              <th>จำนวนผู้รับบริการ (คน)</th>
+              <th>จำนวนครั้ง</th>
+              <th>ถอนฟัน</th>
+              <th>อุดฟัน</th>
+              <th>ขูดหินปูน</th>
+              <th>ให้คำปรึกษา</th>
+              <th>ให้ฟลูออไรด์</th>
+            </tr>
+          </thead>
+          <tbody id="unitsTbody"></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="unitsPagination"></div>
+    </div>
+  </div>
+
+  <!-- TAB: DENTAL UNIT -->
+  <div class="tab-content" id="tab-dental-unit">
+    <div class="section-title"><div class="line"></div> ยูนิตทำฟันและทันตบุคลากร</div>
+    <div class="stat-grid" id="dentalUnitStats"></div>
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-title"><div class="dot" style="background:var(--accent)"></div> สัดส่วนหน่วยบริการที่มียูนิตทำฟัน</div>
+        <div class="chart-wrap"><canvas id="pieHasDentalUnit"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title"><div class="dot" style="background:var(--accent2)"></div> สัดส่วนหน่วยบริการที่มีทันตบุคลากร</div>
+        <div class="chart-wrap"><canvas id="pieHasPersonnel"></canvas></div>
+      </div>
+    </div>
+    <div class="table-card">
+      <div class="table-controls">
+        <input class="search-box" id="duSearch" placeholder="🔍 ค้นหาหน่วยบริการ..." oninput="renderDentalUnitTable()">
+        <select class="select-ctrl" id="duFilter" onchange="renderDentalUnitTable()">
+          <option value="">ทั้งหมด</option>
+          <option value="has-unit">มียูนิตทำฟัน</option>
+          <option value="no-unit">ไม่มียูนิตทำฟัน</option>
+          <option value="has-personnel">มีทันตบุคลากร</option>
+          <option value="no-personnel">ไม่มีทันตบุคลากร</option>
+        </select>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ลำดับ</th>
+              <th>หน่วยบริการ</th>
+              <th>มียูนิตทำฟัน</th>
+              <th>ไม่มียูนิตทำฟัน</th>
+              <th>มีทันตบุคลากร</th>
+              <th>ไม่มีทันตบุคลากร</th>
+            </tr>
+          </thead>
+          <tbody id="duTbody"></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="duPagination"></div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- UPLOAD MODAL -->
+<div class="modal-overlay" id="uploadModal">
+  <div class="modal">
+    <div class="modal-title">📂 อัปโหลดไฟล์ข้อมูล Excel</div>
+    <div class="modal-sub">อัปโหลดไฟล์ Excel ทั้ง 9 ไฟล์เพื่ออัปเดต Dashboard โดยอัตโนมัติ</div>
+    <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()" 
+         ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+      <div class="dz-icon">📁</div>
+      <div class="dz-text">คลิกหรือลากวางไฟล์ที่นี่</div>
+      <div class="dz-sub">รองรับไฟล์ .xlsx หลายไฟล์พร้อมกัน</div>
+    </div>
+    <input type="file" id="fileInput" accept=".xlsx" multiple style="display:none" onchange="handleFiles(this.files)">
+    <div class="file-type-grid" id="fileTypeGrid">
+      <div class="file-type-item" id="ft-people"><span class="ficon">📄</span> 1. จำนวนคน</div>
+      <div class="file-type-item" id="ft-visits"><span class="ficon">📄</span> 2. จำนวนครั้ง</div>
+      <div class="file-type-item" id="ft-rights"><span class="ficon">📄</span> 3. แยกตามสิทธิ</div>
+      <div class="file-type-item" id="ft-extract"><span class="ficon">📄</span> 4. ถอนฟัน</div>
+      <div class="file-type-item" id="ft-fill"><span class="ficon">📄</span> 5. อุดฟัน</div>
+      <div class="file-type-item" id="ft-scale"><span class="ficon">📄</span> 6. ขูดหินปูน</div>
+      <div class="file-type-item" id="ft-consult"><span class="ficon">📄</span> 7. ให้คำปรึกษา</div>
+      <div class="file-type-item" id="ft-fluoride"><span class="ficon">📄</span> 8. ให้ฟลูออไรด์</div>
+      <div class="file-type-item" id="ft-unit"><span class="ficon">📄</span> 9. ยูนิตทำฟัน</div>
+    </div>
+    <div id="uploadStatus" style="font-size:13px;color:var(--text2);min-height:20px;margin-bottom:12px;"></div>
+    <div class="modal-btns">
+      <button class="btn btn-secondary" onclick="hideUploadModal()">ยกเลิก</button>
+      <button class="btn btn-primary" id="applyBtn" onclick="applyUploadedData()" disabled>✅ ใช้งานข้อมูลนี้</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ========== DATA STATE ==========
+let STATE = {
+  people: [], visits: [], extract: [], fill: [], scale: [], consult: [], fluoride: [],
+  rights: [], units: [],
+  fiscalYear: null,
+  loaded: false
+};
+
+// Pagination state
+let PAGES = { monthly: 1, rights: 1, units: 1, du: 1 };
+const PAGE_SIZE = 20;
+
+// Chart instances
+let CHARTS = {};
+
+// Month labels
+const MONTH_LABELS = ['ต.ค.','พ.ย.','ธ.ค.','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.'];
+
+// Colors
+const COLORS = ['#1a6eb5','#f0a500','#2ecc8a','#e05a7a','#9b59b6','#3498db','#e67e22','#27ae60','#e74c3c','#8e44ad','#16a085','#d35400'];
+
+// ========== INIT: Load default data ==========
+window.addEventListener('DOMContentLoaded', () => {
+  loadDefaultData();
+  buildMonthPills();
+  buildSvcTypeTabs();
+});
+
+function loadDefaultData() {
+  // Embedded default data from uploaded files
+  const units99 = ["09144:โรงพยาบาลส่งเสริมสุขภาพตำบลวัดประดู่","09145:โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านใหม่พัฒนา","09148:โรงพยาบาลส่งเสริมสุขภาพตำบลบางใบไม้","09151:โรงพยาบาลส่งเสริมสุขภาพตำบลคลองน้อย","09152:โรงพยาบาลส่งเสริมสุขภาพตำบลบางไทร","09153:โรงพยาบาลส่งเสริมสุขภาพตำบลบางโพธิ์","09154:โรงพยาบาลส่งเสริมสุขภาพตำบลบางกุ้ง","09155:โรงพยาบาลส่งเสริมสุขภาพตำบลคลองฉนาก","09156:โรงพยาบาลส่งเสริมสุขภาพตำบลท่าทองใหม่","09158:โรงพยาบาลส่งเสริมสุขภาพตำบลท่าทอง","09159:โรงพยาบาลส่งเสริมสุขภาพตำบลทุ่งกง","09160:โรงพยาบาลส่งเสริมสุขภาพตำบลกรูด","09162:โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านกงตาก","09163:โรงพยาบาลส่งเสริมสุขภาพตำบลพลายวาส","09164:โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านวังไทร ต.ป่าร่อน","09165:โรงพยาบาลส่งเสริมสุขภาพตำบลป่าร่อน","09166:โรงพยาบาลส่งเสริมสุขภาพตำบลตะเคียนทอง","09167:โรงพยาบาลส่งเสริมสุขภาพตำบลช้างขวา","09168:โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านหัวหมากล่าง","09169:โรงพยาบาลส่งเสริมสุขภาพตำบลท่าอุแท","09170:โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านตัวอย่าง ตำบลท่าอุแท","09171:โรงพยาบาลส่งเสริมสุขภาพตำบลทุ่งรัง","09176:โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านศรีไชยคราม","09177:โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านใน ตำบลปากแพรก","09178:โรงพยาบาลส่งเสริมสุขภาพตำบลปากแพรก","09193:โรงพยาบาลส่งเสริมสุขภาพตำบลพุมเรียง","09194:โรงพยาบาลส่งเสริมสุขภาพตำบลเลม็ด","09195:โรงพยาบาลส่งเสริมสุขภาพตำบลเวียง","09196:โรงพยาบาลส่งเสริมสุขภาพตำบลทุ่ง","09201:โรงพยาบาลส่งเสริมสุขภาพตำบลสมอทอง","09202:โรงพยาบาลส่งเสริมสุขภาพตำบลประสงค์","09203:โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านประสงค์","09204:โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านคลองโสด","09205:โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านคลองรอก ตำบลประสงค์","09206:โรงพยาบาลส่งเสริมสุขภาพตำบลคันธุลี","09207:โรงพยาบาลส่งเสริมสุขภาพตำบลวัง","09208:โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านปากกิ่ว ตำบลวัง","09209:โรงพยาบาลส่งเสริมสุขภาพตำบลคลองพา","09210:โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านสัมปัง ตำบลคลองพา","09211:โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านท่าไท","09215:โรงพยาบาลส่งเสริมสุขภาพตำบลท่ากระดาน","09216:โรงพยาบาลส่งเสริมสุขภาพตำบลย่านยาว","09217:โรงพยาบาลส่งเสริมสุขภาพตำบลย่านมะปราง ตำบลย่านยาว","09218:โรงพยาบาลส่งเสริมสุขภาพตำบลถ้ำสิงขร","09220:โรงพยาบาลส่งเสริมสุขภาพตำบลวังขุม ตำบลเขาวง","09221:โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านปากน้ำ ตำบลพระแสง","09224:โรงพยาบาลส่งเสริมสุขภาพตำบลเขาพัง","09226:โรงพยาบาลส่งเสริมสุขภาพตำบลอำเภอพนม","09227:โรงพยาบาลส่งเสริมสุขภาพตำบลบางสาน ตำบลพนม","09229:โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านเขานาใน ตำบลต้นยวน","09230:โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านสองพี่น้อง","09231:โรงพยาบาลส่งเสริมสุขภาพตำบลคลองศก","09233:โรงพยาบาลส่งเสริมสุขภาพตำบลคลองชะอุ่น","09235:โรงพยาบาลส่งเสริมสุขภาพตำบลท่าเคย","09236:โรงพยาบาลส่งเสริมสุขภาพตำบลคลองไทร","09237:โรงพยาบาลส่งเสริมสุขภาพตำบลเขาถ่าน","09238:โรงพยาบาลส่งเสริมสุขภาพตำบลเสวียด","09239:โรงพยาบาลส่งเสริมสุขภาพตำบลปากฉลุย","09240:โรงพยาบาลส่งเสริมสุขภาพตำบลพรุพี","09241:โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านช่องช้าง ตำบลพรุพลี","09242:โรงพยาบาลส่งเสริมสุขภาพตำบลทุ่งเตา","09243:โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านทุ่งในไร่","09244:โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านปลายน้ำ ตำบลลำพูน","09246:โรงพยาบาลส่งเสริมสุขภาพตำบลท่าชี","09247:โรงพยาบาลส่งเสริมสุขภาพตำบลควนศรี","09248:โรงพยาบาลส่งเสริมสุขภาพตำบลควนสุบรรณ","09249:โรงพยาบาลส่งเสริมสุขภาพตำบลคลองปราบ ตำบลคลองปราบ","09250:โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านยางอุง","09251:โรงพยาบาลส่งเสริมสุขภาพตำบลทุ่งเตาใหม่","09252:โรงพยาบาลส่งเสริมสุขภาพตำบลเพิ่มพูนทรัพย์","09261:โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านควนกลิ้ง","09273:โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านไสขรบ","09275:โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านควนมหาชัย ตำบลสินปุน","09276:โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านเกาะน้อย","09278:โรงพยาบาลส่งเสริมสุขภาพตำบลไทรขึง","09283:โรงพยาบาลส่งเสริมสุขภาพตำบลหมู่บ้านป่าไม้พระราชประสงค์ 1","09286:โรงพยาบาลส่งเสริมสุขภาพตำบลสวนป่าพัฒนา","09287:โรงพยาบาลส่งเสริมสุขภาพตำบลพุนพิน","09288:โรงพยาบาลส่งเสริมสุขภาพตำบลท่าสะท้อน","09289:โรงพยาบาลส่งเสริมสุขภาพตำบลลีเล็ด","09290:โรงพยาบาลส่งเสริมสุขภาพตำบลบางมะเดื่อ","09291:โรงพยาบาลส่งเสริมสุขภาพตำบลบางเดือน","09292:โรงพยาบาลส่งเสริมสุขภาพตำบลท่าโรงช้าง","09293:โรงพยาบาลส่งเสริมสุขภาพตำบลกรูด","09294:โรงพยาบาลส่งเสริมสุขภาพตำบลบางงอน","09295:โรงพยาบาลส่งเสริมสุขภาพตำบลศรีวิชัย","09296:โรงพยาบาลส่งเสริมสุขภาพตำบลน้ำรอบ","09297:โรงพยาบาลส่งเสริมสุขภาพตำบลมะลวน","09298:โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านห้วยกรวด","09299:โรงพยาบาลส่งเสริมสุขภาพตำบลหัวเตย","09300:โรงพยาบาลส่งเสริมสุขภาพตำบลหนองไทร","09301:โรงพยาบาลส่งเสริมสุขภาพตำบลเขาหัวควาย","09302:โรงพยาบาลส่งเสริมสุขภาพตำบลตะปาน","09303:โรงพยาบาลส่งเสริมสุขภาพตำบลชัยบุรี","09305:โรงพยาบาลส่งเสริมสุขภาพตำบลคลองน้อย","14088:โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านเกาะนกเภา ตำบลดอนสัก","14204:โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านบางรูป ตำบลสินเจริญ","25021:โรงพยาบาลส่งเสริมสุขภาพตำบลควนพน","77563:โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านยางโพรง"];
+
+  // Generate monthly data (each unit has 1 per month = 12 total)
+  function makePeopleRow(unit, total, months) { return {unit, total, months}; }
+  
+  // All have same pattern: total=12, each month=1
+  const people = units99.map(u => makePeopleRow(u, 12, [1,1,1,1,1,1,1,1,1,1,1,1]));
+  const visits = units99.map(u => makePeopleRow(u, 12, [1,1,1,1,1,1,1,1,1,1,1,1]));
+  const extract = units99.map(u => makePeopleRow(u, 12, [1,1,1,1,1,1,1,1,1,1,1,1]));
+  const fill = units99.map(u => makePeopleRow(u, 12, [1,1,1,1,1,1,1,1,1,1,1,1]));
+  const scale = units99.map(u => makePeopleRow(u, 12, [1,1,1,1,1,1,1,1,1,1,1,1]));
+  const consult = units99.map(u => makePeopleRow(u, 12, [1,1,1,1,1,1,1,1,1,1,1,1]));
+  const fluoride = units99.map(u => makePeopleRow(u, 12, [1,1,1,1,1,1,1,1,1,1,1,1]));
+
+  const rights = units99.map(u => ({
+    unit: u, total_people:4, total_visits:4,
+    gov_people:1, gov_visits:1, sso_people:1, sso_visits:1,
+    uc_people:1, uc_visits:1, alien_people:1, alien_visits:1
+  }));
+
+  const unitData = units99.map(u => ({
+    unit: u, has_dental_unit: true, no_dental_unit: false, has_personnel: true, no_personnel: false
+  }));
+
+  STATE = { people, visits, extract, fill, scale, consult, fluoride, rights, units: unitData, fiscalYear: 2569, loaded: true };
+  updateFiscalBadge();
+  renderAll();
+}
+
+function updateFiscalBadge() {
+  if (STATE.fiscalYear) {
+    document.getElementById('fiscalBadge').textContent = `ปีงบประมาณ ${STATE.fiscalYear}`;
+  }
+}
+
+// ========== TAB SWITCHING ==========
+let currentTab = 'overview';
+function switchTab(tab) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  const navItems = document.querySelectorAll('.nav-item');
+  const tabNames = ['overview','monthly','services','rights','units','dental-unit'];
+  navItems[tabNames.indexOf(tab)].classList.add('active');
+  currentTab = tab;
+  // Re-render charts when switching tabs (they may not render while hidden)
+  setTimeout(() => renderTab(tab), 50);
+}
+
+function renderTab(tab) {
+  if (tab === 'overview') renderOverview();
+  if (tab === 'monthly') renderMonthlyTable();
+  if (tab === 'services') renderServices();
+  if (tab === 'rights') renderRights();
+  if (tab === 'units') renderUnitsTable();
+  if (tab === 'dental-unit') renderDentalUnit();
+}
+
+function renderAll() {
+  renderOverview();
+  renderMonthlyTable();
+  renderServices();
+  renderRights();
+  renderUnitsTable();
+  renderDentalUnit();
+}
+
+// ========== UTILS ==========
+function n(v) { return (v||0).toLocaleString('th-TH'); }
+function shortName(unit) {
+  const parts = unit.split(':');
+  if (parts.length > 1) return parts[1].replace('โรงพยาบาลส่งเสริมสุขภาพตำบล','รพ.สต.').trim();
+  return unit;
+}
+
+function destroyChart(id) {
+  if (CHARTS[id]) { CHARTS[id].destroy(); delete CHARTS[id]; }
+}
+
+// ========== OVERVIEW ==========
+function renderOverview() {
+  const D = STATE;
+  const totalPeople = D.people.reduce((s,r)=>s+r.total,0);
+  const totalVisits = D.visits.reduce((s,r)=>s+r.total,0);
+  const totalUC = D.rights.reduce((s,r)=>s+r.uc_people,0);
+  const totalGov = D.rights.reduce((s,r)=>s+r.gov_people,0);
+  const totalSSO = D.rights.reduce((s,r)=>s+r.sso_people,0);
+  const totalAlien = D.rights.reduce((s,r)=>s+r.alien_people,0);
+  const totalExtract = D.extract.reduce((s,r)=>s+r.total,0);
+  const totalFill = D.fill.reduce((s,r)=>s+r.total,0);
+  const totalScale = D.scale.reduce((s,r)=>s+r.total,0);
+  const totalFluoride = D.fluoride.reduce((s,r)=>s+r.total,0);
+  const totalConsult = D.consult.reduce((s,r)=>s+r.total,0);
+  const hasUnit = D.units.filter(u=>u.has_dental_unit).length;
+  const hasPersonnel = D.units.filter(u=>u.has_personnel).length;
+  const numFacilities = D.people.length;
+
+  const stats = [
+    {label:'จำนวนหน่วยบริการ', value:n(numFacilities), icon:'🏥', color:'#1a6eb5'},
+    {label:'ผู้รับบริการ (คน)', value:n(totalPeople), icon:'👥', color:'#f0a500'},
+    {label:'จำนวนครั้งให้บริการ', value:n(totalVisits), icon:'📋', color:'#2ecc8a'},
+    {label:'สิทธิ UC', value:n(totalUC), icon:'🪪', color:'#3498db'},
+    {label:'สิทธิข้าราชการ', value:n(totalGov), icon:'🏛️', color:'#9b59b6'},
+    {label:'สิทธิประกันสังคม', value:n(totalSSO), icon:'🛡️', color:'#e67e22'},
+    {label:'สิทธิต่างด้าว', value:n(totalAlien), icon:'🌏', color:'#e74c3c'},
+    {label:'ถอนฟัน', value:n(totalExtract), icon:'🦷', color:'#c0392b'},
+    {label:'อุดฟัน', value:n(totalFill), icon:'💊', color:'#8e44ad'},
+    {label:'ขูดหินปูน', value:n(totalScale), icon:'✨', color:'#16a085'},
+    {label:'ให้ฟลูออไรด์', value:n(totalFluoride), icon:'💧', color:'#2980b9'},
+    {label:'ให้คำปรึกษา', value:n(totalConsult), icon:'💬', color:'#27ae60'},
+    {label:'มียูนิตทำฟัน', value:n(hasUnit), icon:'⚙️', color:'#d35400'},
+    {label:'มีทันตบุคลากร', value:n(hasPersonnel), icon:'👨‍⚕️', color:'#1abc9c'},
+  ];
+
+  const grid = document.getElementById('overviewStats');
+  grid.innerHTML = stats.map(s => `
+    <div class="stat-card" style="--accent-color:${s.color}">
+      <div class="icon">${s.icon}</div>
+      <div class="label">${s.label}</div>
+      <div class="value" style="color:${s.color}">${s.value}</div>
+    </div>
+  `).join('');
+
+  // Line chart
+  const monthlyPeople = Array(12).fill(0), monthlyVisits = Array(12).fill(0);
+  D.people.forEach(r => r.months.forEach((v,i) => monthlyPeople[i] += v));
+  D.visits.forEach(r => r.months.forEach((v,i) => monthlyVisits[i] += v));
+
+  destroyChart('lineChart');
+  CHARTS['lineChart'] = new Chart(document.getElementById('lineChart'), {
+    type: 'line',
+    data: {
+      labels: MONTH_LABELS,
+      datasets: [
+        {label:'จำนวนคน', data: monthlyPeople, borderColor:'#1a6eb5', backgroundColor:'rgba(26,110,181,0.1)', tension:0.4, fill:true, pointRadius:5, pointHoverRadius:7},
+        {label:'จำนวนครั้ง', data: monthlyVisits, borderColor:'#f0a500', backgroundColor:'rgba(240,165,0,0.1)', tension:0.4, fill:true, pointRadius:5, pointHoverRadius:7},
+      ]
+    },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{font:{family:'Sarabun',size:13}}}}, scales:{y:{beginAtZero:true, ticks:{font:{family:'Sarabun'}}}, x:{ticks:{font:{family:'Sarabun'}}}} }
+  });
+
+  // Pie services
+  const svcTotals = [totalExtract, totalFill, totalScale, totalConsult, totalFluoride];
+  const svcLabels = ['ถอนฟัน','อุดฟัน','ขูดหินปูน','ให้คำปรึกษา','ให้ฟลูออไรด์'];
+  destroyChart('pieServices');
+  CHARTS['pieServices'] = new Chart(document.getElementById('pieServices'), {
+    type: 'doughnut',
+    data: { labels: svcLabels, datasets: [{data: svcTotals, backgroundColor: COLORS.slice(0,5), borderWidth:2, borderColor:'#fff'}] },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'right', labels:{font:{family:'Sarabun',size:12}}}} }
+  });
+
+  // Pie rights
+  const rPeople = [totalUC, totalGov, totalSSO, totalAlien];
+  const rLabels = ['UC','ข้าราชการ','ประกันสังคม','ต่างด้าว'];
+  destroyChart('pieRights');
+  CHARTS['pieRights'] = new Chart(document.getElementById('pieRights'), {
+    type: 'doughnut',
+    data: { labels: rLabels, datasets: [{data: rPeople, backgroundColor: ['#3498db','#9b59b6','#e67e22','#e74c3c'], borderWidth:2, borderColor:'#fff'}] },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'right', labels:{font:{family:'Sarabun',size:12}}}} }
+  });
+
+  // Bar top 10
+  const sorted = [...D.people].sort((a,b)=>b.total-a.total).slice(0,10);
+  destroyChart('barTop10');
+  CHARTS['barTop10'] = new Chart(document.getElementById('barTop10'), {
+    type: 'bar',
+    data: {
+      labels: sorted.map(r => shortName(r.unit)),
+      datasets: [{label:'จำนวนผู้รับบริการ (คน)', data: sorted.map(r=>r.total), backgroundColor: COLORS.slice(0,10), borderRadius:6}]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false, indexAxis:'y',
+      plugins:{legend:{display:false}},
+      scales:{x:{beginAtZero:true, ticks:{font:{family:'Sarabun'}}}, y:{ticks:{font:{family:'Sarabun',size:12}}}}
+    }
+  });
+}
+
+// ========== MONTHLY TABLE ==========
+let monthlyPage = 1;
+function renderMonthlyTable() {
+  const search = document.getElementById('monthlySearch').value.toLowerCase();
+  const type = document.getElementById('monthlyServiceType').value;
+  const sort = document.getElementById('monthlySort').value;
+  
+  let data = STATE[type] || STATE.people;
+  let filtered = data.filter(r => r.unit.toLowerCase().includes(search));
+  
+  if (sort === 'total-desc') filtered.sort((a,b)=>b.total-a.total);
+  else if (sort === 'total-asc') filtered.sort((a,b)=>a.total-b.total);
+
+  const page = PAGES.monthly;
+  const total = filtered.length;
+  const pages = Math.ceil(total / PAGE_SIZE) || 1;
+  const start = (page-1)*PAGE_SIZE, end = Math.min(start+PAGE_SIZE, total);
+  const pageData = filtered.slice(start, end);
+
+  // Sum row
+  const sumMonths = Array(12).fill(0);
+  filtered.forEach(r => r.months.forEach((v,i)=>sumMonths[i]+=v));
+  const sumTotal = filtered.reduce((s,r)=>s+r.total,0);
+
+  const tbody = document.getElementById('monthlyTbody');
+  tbody.innerHTML = pageData.map((r, idx) => `
+    <tr>
+      <td>${start+idx+1}</td>
+      <td>${r.unit}</td>
+      <td><strong>${n(r.total)}</strong></td>
+      ${r.months.map(m=>`<td>${n(m)}</td>`).join('')}
+    </tr>
+  `).join('') + `
+    <tr class="summary-row">
+      <td colspan="2">รวมทั้งหมด (${n(total)} หน่วยบริการ)</td>
+      <td><strong>${n(sumTotal)}</strong></td>
+      ${sumMonths.map(m=>`<td>${n(m)}</td>`).join('')}
+    </tr>
+  `;
+
+  renderPagination('monthlyPagination', page, pages, (p) => { PAGES.monthly = p; renderMonthlyTable(); });
+}
+
+// ========== SERVICES TAB ==========
+let selectedSvcMonth = 'all';
+let selectedSvcType = 'extract';
+const SVC_TYPES = [
+  {key:'extract', label:'ถอนฟัน'},
+  {key:'fill', label:'อุดฟัน'},
+  {key:'scale', label:'ขูดหินปูน'},
+  {key:'consult', label:'ให้คำปรึกษา'},
+  {key:'fluoride', label:'ให้ฟลูออไรด์'},
+];
+
+function buildMonthPills() {
+  const container = document.getElementById('svcMonthPills');
+  let html = `<div class="month-pill all active" onclick="setSvcMonth('all', this)">ทุกเดือน</div>`;
+  MONTH_LABELS.forEach((m,i) => {
+    html += `<div class="month-pill" onclick="setSvcMonth(${i}, this)">${m}</div>`;
+  });
+  container.innerHTML = html;
+}
+
+function buildSvcTypeTabs() {
+  const container = document.getElementById('svcTypeTabs');
+  container.innerHTML = SVC_TYPES.map((s,i) => 
+    `<div class="svc-tab ${i===0?'active':''}" onclick="setSvcType('${s.key}', this)">${s.label}</div>`
+  ).join('');
+}
+
+function setSvcMonth(month, el) {
+  selectedSvcMonth = month;
+  document.querySelectorAll('#svcMonthPills .month-pill').forEach(e=>e.classList.remove('active'));
+  el.classList.add('active');
+  renderServices();
+}
+
+function setSvcType(type, el) {
+  selectedSvcType = type;
+  document.querySelectorAll('#svcTypeTabs .svc-tab').forEach(e=>e.classList.remove('active'));
+  el.classList.add('active');
+  renderSvcTop10Table();
+}
+
+function getSvcTotal(type, monthIdx) {
+  const data = STATE[type] || [];
+  if (monthIdx === 'all') return data.reduce((s,r)=>s+r.total,0);
+  return data.reduce((s,r)=>s+(r.months[monthIdx]||0),0);
+}
+
+function renderServices() {
+  const m = selectedSvcMonth;
+  // Summary cards
+  const grid = document.getElementById('svcSummary');
+  const colors = ['#c0392b','#8e44ad','#16a085','#27ae60','#2980b9'];
+  grid.innerHTML = SVC_TYPES.map((s,i) => {
+    const val = getSvcTotal(s.key, m);
+    return `<div class="stat-card" style="--accent-color:${colors[i]}">
+      <div class="label">${s.label}</div>
+      <div class="value" style="color:${colors[i]}">${n(val)}</div>
+    </div>`;
+  }).join('');
+
+  // Pie chart
+  const svcTotals = SVC_TYPES.map(s => getSvcTotal(s.key, m));
+  destroyChart('svcPie');
+  CHARTS['svcPie'] = new Chart(document.getElementById('svcPie'), {
+    type: 'doughnut',
+    data: { labels: SVC_TYPES.map(s=>s.label), datasets: [{data: svcTotals, backgroundColor: colors, borderWidth:2, borderColor:'#fff'}] },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'right', labels:{font:{family:'Sarabun',size:12}}}} }
+  });
+
+  // Line chart (monthly comparison)
+  destroyChart('svcLine');
+  CHARTS['svcLine'] = new Chart(document.getElementById('svcLine'), {
+    type: 'line',
+    data: {
+      labels: MONTH_LABELS,
+      datasets: SVC_TYPES.map((s,i) => ({
+        label: s.label,
+        data: Array(12).fill(0).map((_,mi) => STATE[s.key].reduce((sum,r)=>sum+(r.months[mi]||0),0)),
+        borderColor: colors[i], backgroundColor: 'transparent', tension:0.4, pointRadius:4
+      }))
+    },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{font:{family:'Sarabun',size:12}}}}, scales:{y:{beginAtZero:true,ticks:{font:{family:'Sarabun'}}},x:{ticks:{font:{family:'Sarabun'}}}} }
+  });
+
+  renderSvcTop10Table();
+}
+
+function renderSvcTop10Table() {
+  const search = document.getElementById('svcSearch').value.toLowerCase();
+  const m = selectedSvcMonth;
+  const data = STATE[selectedSvcType] || [];
+  let filtered = data.map(r => ({
+    unit: r.unit,
+    val: m === 'all' ? r.total : (r.months[m]||0)
+  })).filter(r => r.unit.toLowerCase().includes(search));
+  filtered.sort((a,b) => b.val - a.val);
+  const top10 = filtered.slice(0,10);
+  const tbody = document.getElementById('svcTop10Tbody');
+  if (!top10.length) { tbody.innerHTML = `<tr><td colspan="3" class="no-data-row">ไม่พบข้อมูล</td></tr>`; return; }
+  const rankClass = ['rank-1','rank-2','rank-3'];
+  tbody.innerHTML = top10.map((r,i) => `
+    <tr>
+      <td><span class="badge ${rankClass[i]||''}">${i+1}</span></td>
+      <td>${r.unit}</td>
+      <td><strong>${n(r.val)}</strong></td>
+    </tr>
+  `).join('');
+}
+
+// ========== RIGHTS TAB ==========
+function renderRights() {
+  const D = STATE;
+  const total_people = D.rights.reduce((s,r)=>s+r.total_people,0);
+  const total_visits = D.rights.reduce((s,r)=>s+r.total_visits,0);
+  const uc_p = D.rights.reduce((s,r)=>s+r.uc_people,0);
+  const gov_p = D.rights.reduce((s,r)=>s+r.gov_people,0);
+  const sso_p = D.rights.reduce((s,r)=>s+r.sso_people,0);
+  const alien_p = D.rights.reduce((s,r)=>s+r.alien_people,0);
+  const uc_v = D.rights.reduce((s,r)=>s+r.uc_visits,0);
+  const gov_v = D.rights.reduce((s,r)=>s+r.gov_visits,0);
+  const sso_v = D.rights.reduce((s,r)=>s+r.sso_visits,0);
+  const alien_v = D.rights.reduce((s,r)=>s+r.alien_visits,0);
+
+  const pct = (v,t) => t ? (v/t*100).toFixed(1)+'%' : '0%';
+
+  document.getElementById('rightsSummary').innerHTML = `
+    <div class="rights-card" style="border-top:4px solid #3498db">
+      <div class="r-label">UC (บัตรทอง)</div>
+      <div class="r-people">${n(uc_p)} คน</div>
+      <div class="r-visits">${n(uc_v)} ครั้ง</div>
+      <div class="r-pct">${pct(uc_p,total_people)} ของผู้รับบริการทั้งหมด</div>
+    </div>
+    <div class="rights-card" style="border-top:4px solid #9b59b6">
+      <div class="r-label">ข้าราชการ/รัฐวิสาหกิจ</div>
+      <div class="r-people">${n(gov_p)} คน</div>
+      <div class="r-visits">${n(gov_v)} ครั้ง</div>
+      <div class="r-pct">${pct(gov_p,total_people)}</div>
+    </div>
+    <div class="rights-card" style="border-top:4px solid #e67e22">
+      <div class="r-label">ประกันสังคม</div>
+      <div class="r-people">${n(sso_p)} คน</div>
+      <div class="r-visits">${n(sso_v)} ครั้ง</div>
+      <div class="r-pct">${pct(sso_p,total_people)}</div>
+    </div>
+    <div class="rights-card" style="border-top:4px solid #e74c3c">
+      <div class="r-label">ต่างด้าว</div>
+      <div class="r-people">${n(alien_p)} คน</div>
+      <div class="r-visits">${n(alien_v)} ครั้ง</div>
+      <div class="r-pct">${pct(alien_p,total_people)}</div>
+    </div>
+    <div class="rights-card" style="border-top:4px solid #1a6eb5">
+      <div class="r-label">รวมทั้งหมด</div>
+      <div class="r-people">${n(total_people)} คน</div>
+      <div class="r-visits">${n(total_visits)} ครั้ง</div>
+    </div>
+  `;
+
+  // Pie charts
+  destroyChart('rightsPiePeople');
+  CHARTS['rightsPiePeople'] = new Chart(document.getElementById('rightsPiePeople'), {
+    type: 'doughnut',
+    data: {
+      labels: ['UC','ข้าราชการ','ประกันสังคม','ต่างด้าว'],
+      datasets: [{data:[uc_p,gov_p,sso_p,alien_p], backgroundColor:['#3498db','#9b59b6','#e67e22','#e74c3c'], borderWidth:2, borderColor:'#fff'}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{family:'Sarabun',size:12}}}}}
+  });
+
+  destroyChart('rightsPieVisits');
+  CHARTS['rightsPieVisits'] = new Chart(document.getElementById('rightsPieVisits'), {
+    type: 'doughnut',
+    data: {
+      labels: ['UC','ข้าราชการ','ประกันสังคม','ต่างด้าว'],
+      datasets: [{data:[uc_v,gov_v,sso_v,alien_v], backgroundColor:['#3498db','#9b59b6','#e67e22','#e74c3c'], borderWidth:2, borderColor:'#fff'}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{family:'Sarabun',size:12}}}}}
+  });
+
+  renderRightsTable();
+}
+
+function renderRightsTable() {
+  const search = document.getElementById('rightsSearch').value.toLowerCase();
+  const data = STATE.rights.filter(r=>r.unit.toLowerCase().includes(search));
+  const page = PAGES.rights, total = data.length, pages = Math.ceil(total/PAGE_SIZE)||1;
+  const start = (page-1)*PAGE_SIZE, pageData = data.slice(start, start+PAGE_SIZE);
+
+  const tbody = document.getElementById('rightsTbody');
+  tbody.innerHTML = pageData.map(r => `
+    <tr>
+      <td>${r.unit}</td>
+      <td>${n(r.total_people)}</td><td>${n(r.total_visits)}</td>
+      <td>${n(r.gov_people)}</td><td>${n(r.gov_visits)}</td>
+      <td>${n(r.sso_people)}</td><td>${n(r.sso_visits)}</td>
+      <td>${n(r.uc_people)}</td><td>${n(r.uc_visits)}</td>
+      <td>${n(r.alien_people)}</td><td>${n(r.alien_visits)}</td>
+    </tr>
+  `).join('');
+  renderPagination('rightsPagination', page, pages, (p)=>{PAGES.rights=p; renderRightsTable();});
+}
+
+// ========== UNITS TABLE ==========
+function renderUnitsTable() {
+  const search = document.getElementById('unitsSearch').value.toLowerCase();
+  const filter = document.getElementById('unitsFilter').value;
+
+  // Build combined data
+  const combined = STATE.people.map((row, i) => {
+    const unit = row.unit;
+    const visits = STATE.visits[i] || {total:0};
+    const extract = STATE.extract[i] || {total:0};
+    const fill = STATE.fill[i] || {total:0};
+    const scale = STATE.scale[i] || {total:0};
+    const consult = STATE.consult[i] || {total:0};
+    const fluoride = STATE.fluoride[i] || {total:0};
+    return {unit, people: row.total, visits: visits.total, extract: extract.total, fill: fill.total, scale: scale.total, consult: consult.total, fluoride: fluoride.total};
+  });
+
+  let filtered = combined.filter(r => r.unit.toLowerCase().includes(search));
+  if (filter === 'all-services') filtered = filtered.filter(r => r.extract>0 && r.fill>0 && r.scale>0 && r.consult>0 && r.fluoride>0);
+
+  const page = PAGES.units, total = filtered.length, pages = Math.ceil(total/PAGE_SIZE)||1;
+  const start = (page-1)*PAGE_SIZE, pageData = filtered.slice(start, start+PAGE_SIZE);
+
+  document.getElementById('unitsTbody').innerHTML = pageData.map((r, idx) => `
+    <tr>
+      <td>${start+idx+1}</td>
+      <td>${r.unit}</td>
+      <td>${n(r.people)}</td>
+      <td>${n(r.visits)}</td>
+      <td>${n(r.extract)}</td>
+      <td>${n(r.fill)}</td>
+      <td>${n(r.scale)}</td>
+      <td>${n(r.consult)}</td>
+      <td>${n(r.fluoride)}</td>
+    </tr>
+  `).join('');
+  renderPagination('unitsPagination', page, pages, (p)=>{PAGES.units=p; renderUnitsTable();});
+}
+
+// ========== DENTAL UNIT TAB ==========
+function renderDentalUnit() {
+  const U = STATE.units;
+  const hasUnit = U.filter(u=>u.has_dental_unit).length;
+  const noUnit = U.filter(u=>u.no_dental_unit).length;
+  const hasPersonnel = U.filter(u=>u.has_personnel).length;
+  const noPersonnel = U.filter(u=>u.no_personnel).length;
+  const total = U.length;
+
+  document.getElementById('dentalUnitStats').innerHTML = `
+    <div class="stat-card" style="--accent-color:#f0a500"><div class="icon">⚙️</div><div class="label">มียูนิตทำฟัน</div><div class="value" style="color:#f0a500">${n(hasUnit)}</div><div class="sub">จาก ${n(total)} หน่วย (${total?(hasUnit/total*100).toFixed(1):0}%)</div></div>
+    <div class="stat-card" style="--accent-color:#e74c3c"><div class="icon">❌</div><div class="label">ไม่มียูนิตทำฟัน</div><div class="value" style="color:#e74c3c">${n(noUnit)}</div><div class="sub">${total?(noUnit/total*100).toFixed(1):0}%</div></div>
+    <div class="stat-card" style="--accent-color:#2ecc8a"><div class="icon">👨‍⚕️</div><div class="label">มีทันตบุคลากร</div><div class="value" style="color:#2ecc8a">${n(hasPersonnel)}</div><div class="sub">${total?(hasPersonnel/total*100).toFixed(1):0}%</div></div>
+    <div class="stat-card" style="--accent-color:#e05a7a"><div class="icon">👤</div><div class="label">ไม่มีทันตบุคลากร</div><div class="value" style="color:#e05a7a">${n(noPersonnel)}</div><div class="sub">${total?(noPersonnel/total*100).toFixed(1):0}%</div></div>
+  `;
+
+  destroyChart('pieHasDentalUnit');
+  CHARTS['pieHasDentalUnit'] = new Chart(document.getElementById('pieHasDentalUnit'), {
+    type: 'doughnut',
+    data: {
+      labels: ['มียูนิตทำฟัน','ไม่มียูนิตทำฟัน'],
+      datasets: [{data:[hasUnit, noUnit||total-hasUnit], backgroundColor:['#f0a500','#eee'], borderWidth:2, borderColor:'#fff'}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{family:'Sarabun',size:12}}}}}
+  });
+
+  destroyChart('pieHasPersonnel');
+  CHARTS['pieHasPersonnel'] = new Chart(document.getElementById('pieHasPersonnel'), {
+    type: 'doughnut',
+    data: {
+      labels: ['มีทันตบุคลากร','ไม่มีทันตบุคลากร'],
+      datasets: [{data:[hasPersonnel, noPersonnel||total-hasPersonnel], backgroundColor:['#2ecc8a','#eee'], borderWidth:2, borderColor:'#fff'}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{family:'Sarabun',size:12}}}}}
+  });
+
+  renderDentalUnitTable();
+}
+
+function renderDentalUnitTable() {
+  const search = document.getElementById('duSearch').value.toLowerCase();
+  const filter = document.getElementById('duFilter').value;
+  let data = STATE.units.filter(u => u.unit.toLowerCase().includes(search));
+  if (filter === 'has-unit') data = data.filter(u=>u.has_dental_unit);
+  if (filter === 'no-unit') data = data.filter(u=>u.no_dental_unit);
+  if (filter === 'has-personnel') data = data.filter(u=>u.has_personnel);
+  if (filter === 'no-personnel') data = data.filter(u=>u.no_personnel);
+
+  const page = PAGES.du, total = data.length, pages = Math.ceil(total/PAGE_SIZE)||1;
+  const start = (page-1)*PAGE_SIZE, pageData = data.slice(start,start+PAGE_SIZE);
+
+  document.getElementById('duTbody').innerHTML = pageData.map((r,i) => `
+    <tr>
+      <td>${start+i+1}</td>
+      <td>${r.unit}</td>
+      <td><span class="badge ${r.has_dental_unit?'badge-yes':'badge-no'}">${r.has_dental_unit?'✓ มี':'✗ ไม่มี'}</span></td>
+      <td><span class="badge ${r.no_dental_unit?'badge-no':'badge-yes'}">${r.no_dental_unit?'✗ ไม่มี':'-'}</span></td>
+      <td><span class="badge ${r.has_personnel?'badge-yes':'badge-no'}">${r.has_personnel?'✓ มี':'✗ ไม่มี'}</span></td>
+      <td><span class="badge ${r.no_personnel?'badge-no':'badge-yes'}">${r.no_personnel?'✗ ไม่มี':'-'}</span></td>
+    </tr>
+  `).join('');
+  renderPagination('duPagination', page, pages, (p)=>{PAGES.du=p; renderDentalUnitTable();});
+}
+
+// ========== PAGINATION ==========
+function renderPagination(containerId, currentPage, totalPages, onPage) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  let html = `<span class="page-info">หน้า ${currentPage}/${totalPages}</span>`;
+  html += `<button class="page-btn" onclick="(${onPage.toString()})(${Math.max(1,currentPage-1)})" ${currentPage<=1?'disabled':''}>‹ ก่อนหน้า</button>`;
+  
+  let start = Math.max(1, currentPage-2), end = Math.min(totalPages, start+4);
+  if (end-start<4) start = Math.max(1, end-4);
+  for (let p=start; p<=end; p++) {
+    html += `<button class="page-btn ${p===currentPage?'active':''}" onclick="(${onPage.toString()})(${p})">${p}</button>`;
+  }
+  html += `<button class="page-btn" onclick="(${onPage.toString()})(${Math.min(totalPages,currentPage+1)})" ${currentPage>=totalPages?'disabled':''}>ถัดไป ›</button>`;
+  container.innerHTML = html;
+}
+
+// ========== UPLOAD MODAL ==========
+let uploadedFiles = {};
+const FILE_PATTERNS = {
+  'people': ['จำนวนคน','1__'],
+  'visits': ['จำนวนครั้ง','2__'],
+  'rights': ['แยกตามสิทธิ','3__'],
+  'extract': ['ถอนฟัน','4__'],
+  'fill': ['อุดฟัน','5__'],
+  'scale': ['ขูดหินปูน','6__'],
+  'consult': ['ให้คำปรึกษา','7__'],
+  'fluoride': ['ให้ฟลูออไรด์','8__'],
+  'unit': ['ยูนิต','9__'],
+};
+
+function showUploadModal() {
+  uploadedFiles = {};
+  updateFileTypeGrid();
+  document.getElementById('uploadStatus').textContent = '';
+  document.getElementById('applyBtn').disabled = true;
+  document.getElementById('uploadModal').classList.add('show');
+}
+
+function hideUploadModal() {
+  document.getElementById('uploadModal').classList.remove('show');
+}
+
+function handleDragOver(e) {
+  e.preventDefault();
+  document.getElementById('dropZone').classList.add('dragover');
+}
+function handleDragLeave(e) {
+  document.getElementById('dropZone').classList.remove('dragover');
+}
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropZone').classList.remove('dragover');
+  handleFiles(e.dataTransfer.files);
+}
+
+function detectFileType(filename) {
+  const lower = filename.toLowerCase();
+  for (const [type, patterns] of Object.entries(FILE_PATTERNS)) {
+    for (const p of patterns) {
+      if (lower.includes(p.toLowerCase())) return type;
+    }
+  }
+  return null;
+}
+
+function handleFiles(files) {
+  const promises = [];
+  for (const file of files) {
+    const type = detectFileType(file.name);
+    if (!type) continue;
+    const p = new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const wb = XLSX.read(e.target.result, {type:'array'});
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const arr = XLSX.utils.sheet_to_json(ws, {header:1, defval:null});
+        uploadedFiles[type] = {filename: file.name, data: arr};
+        updateFileTypeGrid();
+        resolve();
+      };
+      reader.readAsArrayBuffer(file);
+    });
+    promises.push(p);
+  }
+  Promise.all(promises).then(() => {
+    const loadedCount = Object.keys(uploadedFiles).length;
+    document.getElementById('uploadStatus').textContent = `โหลดแล้ว ${loadedCount}/9 ไฟล์`;
+    document.getElementById('applyBtn').disabled = loadedCount === 0;
+  });
+}
+
+function updateFileTypeGrid() {
+  const ft = ['people','visits','rights','extract','fill','scale','consult','fluoride','unit'];
+  ft.forEach(type => {
+    const el = document.getElementById('ft-'+type);
+    if (el) {
+      if (uploadedFiles[type]) {
+        el.classList.add('loaded');
+        el.querySelector('.ficon').textContent = '✅';
+      } else {
+        el.classList.remove('loaded');
+        el.querySelector('.ficon').textContent = '📄';
+      }
+    }
+  });
+}
+
+function parseMonthlyFile(arr) {
+  // Row 0: year markers, Row 1: headers, Row 2+: data
+  const result = [];
+  for (let i=2; i<arr.length; i++) {
+    const row = arr[i];
+    if (!row || !row[0]) continue;
+    const unit = String(row[0]);
+    const total = Number(row[1]) || 0;
+    const months = [];
+    for (let m=2; m<14; m++) months.push(Number(row[m])||0);
+    result.push({unit, total, months});
+  }
+  return result;
+}
+
+function parseRightsFile(arr) {
+  const result = [];
+  for (let i=2; i<arr.length; i++) {
+    const row = arr[i];
+    if (!row || !row[0]) continue;
+    result.push({
+      unit: String(row[0]),
+      total_people: Number(row[1])||0, total_visits: Number(row[2])||0,
+      gov_people: Number(row[4])||0, gov_visits: Number(row[5])||0,
+      sso_people: Number(row[7])||0, sso_visits: Number(row[8])||0,
+      uc_people: Number(row[10])||0, uc_visits: Number(row[11])||0,
+      alien_people: Number(row[13])||0, alien_visits: Number(row[14])||0,
+    });
+  }
+  return result;
+}
+
+function parseUnitFile(arr) {
+  const result = [];
+  for (let i=1; i<arr.length; i++) {
+    const row = arr[i];
+    if (!row || !row[0]) continue;
+    result.push({
+      unit: String(row[0]),
+      has_dental_unit: String(row[1]).trim().toUpperCase() === 'P',
+      no_dental_unit: String(row[2]).trim().toUpperCase() === 'P',
+      has_personnel: String(row[3]).trim().toUpperCase() === 'P',
+      no_personnel: String(row[4]).trim().toUpperCase() === 'P',
+    });
+  }
+  return result;
+}
+
+function detectFiscalYear(arr) {
+  // Row 0: year row e.g. [null, null, 2568, null, null, 2569, ...]
+  if (!arr || !arr[0]) return null;
+  const row = arr[0];
+  // Find the max year
+  let years = row.filter(v => v && Number(v) > 2500 && Number(v) < 2600).map(Number);
+  if (years.length) return Math.max(...years);
+  return null;
+}
+
+function applyUploadedData() {
+  const keys = ['people','visits','extract','fill','scale','consult','fluoride'];
+  
+  keys.forEach(k => {
+    if (uploadedFiles[k]) STATE[k] = parseMonthlyFile(uploadedFiles[k].data);
+  });
+  if (uploadedFiles.rights) STATE.rights = parseRightsFile(uploadedFiles.rights.data);
+  if (uploadedFiles.unit) STATE.units = parseUnitFile(uploadedFiles.unit.data);
+
+  // Detect fiscal year
+  const firstFile = uploadedFiles.people || uploadedFiles.visits || uploadedFiles.extract;
+  if (firstFile) {
+    const fy = detectFiscalYear(firstFile.data);
+    if (fy) STATE.fiscalYear = fy;
+  }
+
+  STATE.loaded = true;
+  PAGES = {monthly:1, rights:1, units:1, du:1};
+  updateFiscalBadge();
+  hideUploadModal();
+  renderAll();
+  document.getElementById('uploadStatus').textContent = '';
+}
+</script>
+</body>
+</html>
